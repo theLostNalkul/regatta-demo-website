@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-space), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #f4f3ef;
+    color: #0a0a0a;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f3ef;
+    color: #0a0a0a;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: #ff4d00;
+    color: #ffffff;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Subtle archival paper grain overlay */
+.paper-grain {
+  background-image: radial-gradient(rgba(10, 10, 10, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.dark-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Exhibition hairline utilities */
+.hairline-b {
+  border-bottom: 1px solid rgba(10, 10, 10, 0.12);
+}
+
+.hairline-t {
+  border-top: 1px solid rgba(10, 10, 10, 0.12);
+}
+
+.hairline-card {
+  border: 1px solid rgba(10, 10, 10, 0.12);
+}
