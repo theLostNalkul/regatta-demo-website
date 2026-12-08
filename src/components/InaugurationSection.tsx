@@ -83,7 +83,7 @@ export default function InaugurationSection() {
             </div>
 
             {/* Countdown Strip */}
-            {countdown && (
+            {countdown ? (
               <div className="grid grid-cols-3 border border-black/15 bg-white/60 rounded-2xl overflow-hidden">
                 <div className="p-4 text-center border-r border-black/10">
                   <div className="font-display text-3xl sm:text-4xl font-semibold text-[#0A0A0A] tabular-nums">
@@ -109,6 +109,10 @@ export default function InaugurationSection() {
                     Mins
                   </div>
                 </div>
+              </div>
+            ) : (
+              <div className="border border-black/15 bg-white/60 rounded-2xl p-4 text-center font-mono-tech text-xs uppercase tracking-[0.2em] text-[#FF4D00]">
+                99th Season Inaugurated · 9 December 2026
               </div>
             )}
 

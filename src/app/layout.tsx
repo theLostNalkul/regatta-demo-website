@@ -27,11 +27,15 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "99th COEP Regatta · Kinetic Exhibition | Est. 1928",
   description:
-    "Grand Inauguration Exhibition of the 99th COEP Regatta at COEP Boat Club, Mula River, Pune. India's longest-running college festival since 1928.",
+    "Grand Inauguration Exhibition of the 99th COEP Regatta on 9 December 2026 at COEP Boat Club, Mula River, Pune. India's longest-running college festival since 1928.",
+  icons: {
+    icon: "/icon.ico",
+    shortcut: "/icon.ico",
+  },
   openGraph: {
     title: "99th COEP Regatta · Grand Inauguration",
     description:
-      "99 Years on the Mula River. Explore the Inauguration Ceremony, Heritage Legacy, and Signature Events of COEP Boat Club.",
+      "99 Years on the Mula River. Explore the Inauguration Ceremony on 9 December 2026, Heritage Legacy, and Signature Events of COEP Boat Club.",
     type: "website",
   },
 };

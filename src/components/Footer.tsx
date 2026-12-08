@@ -8,8 +8,15 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto">
         {/* Monumental Footer Title */}
         <div className="border-b border-white/15 pb-12 mb-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div>
-            <p className="font-mono-tech text-xs uppercase tracking-[0.25em] text-[#FF4D00] mb-3">
+          <div className="space-y-4">
+            <div className="inline-block rounded-2xl bg-[#F4F3EF] px-4 py-2.5">
+              <img
+                src="/logo_99.png"
+                alt="99th COEP Regatta — Legacy in Motion"
+                className="h-10 sm:h-12 w-auto object-contain mix-blend-multiply"
+              />
+            </div>
+            <p className="font-mono-tech text-xs uppercase tracking-[0.25em] text-[#FF4D00]">
               Est. 1928 · COEP Technological University
             </p>
             <h2 className="font-display text-5xl sm:text-7xl lg:text-8xl font-light leading-none">

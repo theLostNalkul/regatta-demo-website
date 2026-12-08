@@ -109,12 +109,12 @@ function ImmersiveMemberCard({
           transformStyle: "preserve-3d",
         }}
         whileHover={{ y: -8, scale: 1.02 }}
-        className="relative group rounded-[28px] bg-[#F4F3EF] border border-black/10 p-3.5 flex flex-col justify-between shadow-[0_8px_24px_rgba(10,10,10,0.06)] hover:shadow-[0_24px_48px_rgba(10,10,10,0.16)] hover:border-[#FF4D00]/35 transition-shadow duration-300 will-change-transform"
+        className="relative group rounded-2xl sm:rounded-[28px] bg-[#F4F3EF] border border-black/10 p-2.5 sm:p-3.5 flex flex-col justify-between shadow-[0_8px_24px_rgba(10,10,10,0.06)] hover:shadow-[0_24px_48px_rgba(10,10,10,0.16)] hover:border-[#FF4D00]/35 transition-shadow duration-300 will-change-transform"
       >
         {/* Subtle cursor-following spotlight sheen */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[28px] transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 rounded-2xl sm:rounded-[28px] transition-opacity duration-300"
           style={{
             opacity: hovered ? 1 : 0,
             background: `radial-gradient(240px circle at ${glowPos.x}% ${glowPos.y}%, rgba(255, 77, 0, 0.11), rgba(184, 134, 59, 0.06) 45%, transparent 75%)`,
@@ -123,7 +123,7 @@ function ImmersiveMemberCard({
 
         <div className="relative z-10">
           {/* Soft Portrait Frame */}
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-[#EAE7DF] border border-black/6">
+          <div className="relative aspect-square sm:aspect-[4/5] w-full overflow-hidden rounded-xl sm:rounded-[20px] bg-[#EAE7DF] border border-black/6">
             {member.image ? (
               <img
                 src={member.image}
@@ -132,18 +132,18 @@ function ImmersiveMemberCard({
                 className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
             ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center gap-2.5 text-[#0A0A0A]/45 bg-gradient-to-b from-[#EAE7DF] to-[#DFDBD0] p-4 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-black/12 bg-[#F4F3EF] text-[#0A0A0A]/70 shadow-inner">
+              <div className="h-full w-full flex flex-col items-center justify-center gap-2 text-[#0A0A0A]/45 bg-gradient-to-b from-[#EAE7DF] to-[#DFDBD0] p-3 sm:p-4 text-center">
+                <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full border border-black/12 bg-[#F4F3EF] text-[#0A0A0A]/70 shadow-inner">
                   {member.isPlaceholderImage ? (
-                    <User className="h-6 w-6 stroke-[1.5]" />
+                    <User className="h-5 w-5 sm:h-6 sm:w-6 stroke-[1.5]" />
                   ) : (
-                    <span className="font-display text-2xl font-semibold">
+                    <span className="font-display text-lg sm:text-2xl font-semibold">
                       {getInitials(member.name)}
                     </span>
                   )}
                 </div>
                 {member.isPlaceholderImage && (
-                  <span className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#0A0A0A]/50">
+                  <span className="font-mono-tech text-[9px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#0A0A0A]/50">
                     Photo Placeholder
                   </span>
                 )}
@@ -152,26 +152,26 @@ function ImmersiveMemberCard({
           </div>
 
           {/* Full Untruncated Post & Name */}
-          <div className="pt-4 px-1.5 space-y-1">
-            <p className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#FF4D00] leading-snug">
+          <div className="pt-2.5 sm:pt-4 px-1 sm:px-1.5 space-y-0.5 sm:space-y-1">
+            <p className="font-mono-tech text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#FF4D00] leading-snug">
               {member.department}
             </p>
-            <h3 className="font-display text-2xl font-semibold text-[#0A0A0A] leading-tight">
+            <h3 className="font-display text-lg sm:text-2xl font-semibold text-[#0A0A0A] leading-tight">
               {member.name}
             </h3>
           </div>
         </div>
 
         {/* Embedded Social / Contact Icons */}
-        <div className="relative z-10 pt-3.5 px-1.5 pb-1 flex items-center gap-2">
+        <div className="relative z-10 pt-2.5 sm:pt-3.5 px-1 sm:px-1.5 pb-0.5 sm:pb-1 flex items-center gap-1.5 sm:gap-2">
           {member.email && (
             <a
               href={member.email}
               aria-label={`Email ${member.name}`}
               title={`Email ${member.name}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#0A0A0A] hover:text-[#F4F3EF] hover:border-[#0A0A0A] transition-colors"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#0A0A0A] hover:text-[#F4F3EF] hover:border-[#0A0A0A] transition-colors"
             >
-              <Mail className="h-3.5 w-3.5" />
+              <Mail className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             </a>
           )}
           {member.instagram && (
@@ -181,7 +181,7 @@ function ImmersiveMemberCard({
               rel="noopener noreferrer"
               aria-label={`${member.name} on Instagram`}
               title={`${member.name} on Instagram`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#FF4D00] hover:text-white hover:border-[#FF4D00] transition-colors"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#FF4D00] hover:text-white hover:border-[#FF4D00] transition-colors"
             >
               <InstagramIcon />
             </a>
@@ -193,23 +193,23 @@ function ImmersiveMemberCard({
               rel="noopener noreferrer"
               aria-label={`${member.name} on LinkedIn`}
               title={`${member.name} on LinkedIn`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#0A0A0A] hover:text-[#F4F3EF] hover:border-[#0A0A0A] transition-colors"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 bg-white/70 text-[#0A0A0A]/75 hover:bg-[#0A0A0A] hover:text-[#F4F3EF] hover:border-[#0A0A0A] transition-colors"
             >
               <LinkedInIcon />
             </a>
           )}
           {!hasLinks && (
             <div
-              className="flex items-center gap-2 opacity-30"
+              className="flex items-center gap-1.5 sm:gap-2 opacity-30"
               aria-label="Contact links pending"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
-                <Mail className="h-3.5 w-3.5" />
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
+                <Mail className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
                 <InstagramIcon />
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-black/15 text-[#0A0A0A]">
                 <LinkedInIcon />
               </span>
             </div>
@@ -268,7 +268,7 @@ export default function TeamSection() {
                 <div className="h-px flex-1 bg-black/12" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                 {group.members.map((member, idx) => (
                   <ImmersiveMemberCard key={member.id} member={member} index={idx} />
                 ))}

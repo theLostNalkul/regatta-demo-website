@@ -43,14 +43,13 @@ export const REGATTA_CONFIG = {
     "Where 99 years of heritage ignite the Mula River. Witness the grand inauguration of India's longest-running college festival.",
   established: 1928,
   inauguration: {
-    dateDisplay: "Date To Be Announced",
+    dateDisplay: "9 December 2026",
     season: "Season 2026–27",
     timeDisplay: "5:30 PM IST Onwards",
     venue: "COEP Boat Club, Mula River",
     address: "COEP Boat Club, Shivajinagar, Pune 411005",
     mapsUrl: "https://maps.google.com/?q=COEP+Boat+Club+Shivajinagar+Pune",
-    // Placeholder target date for countdown; update when official date is finalized
-    countdownTargetIso: "2027-03-14T17:30:00+05:30",
+    countdownTargetIso: "2026-12-09T17:30:00+05:30",
     chiefGuestNote: "Chief Guest & Official 99th Theme Reveal",
   },
   contact: {

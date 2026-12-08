@@ -23,14 +23,14 @@ export default function Navbar() {
           {/* Left Pill Brand */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-full hover:bg-black/5 transition-colors"
+            className="flex items-center pl-2 pr-3 py-0.5 rounded-full hover:bg-black/5 transition-colors"
+            aria-label="99th COEP Regatta Home"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0A0A0A] text-[#F4F3EF] font-mono-tech text-[10px] font-bold">
-              99
-            </span>
-            <span className="text-xs sm:text-sm font-semibold tracking-tight text-[#0A0A0A]">
-              COEP Regatta
-            </span>
+            <img
+              src="/logo_99.png"
+              alt="99th COEP Regatta — Legacy in Motion"
+              className="h-8 sm:h-9 w-auto object-contain mix-blend-multiply"
+            />
           </Link>
 
           {/* Center Links */}
