@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, X } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, X } from "@phosphor-icons/react";
+import HudNavbar from "@/components/HudNavbar";
+import CentenaryFooter from "@/components/CentenaryFooter";
+import { useRegattaMotion } from "@/components/MotionProvider";
 import { GALLERY_IMAGES } from "@/data/regatta";
 
 const CATEGORIES = [
@@ -15,59 +17,92 @@ const CATEGORIES = [
   "Kayak Ballet",
   "Shell Games",
   "Punts",
-];
+  "Crowd",
+] as const;
 
 export default function GalleryPage() {
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedSrc, setSelectedSrc] = useState<string | null>(null);
+  const { playTick } = useRegattaMotion();
+  const [activeCategory, setActiveCategory] =
+    useState<(typeof CATEGORIES)[number]>("All");
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     if (activeCategory === "All") return GALLERY_IMAGES;
     return GALLERY_IMAGES.filter((img) => img.category === activeCategory);
   }, [activeCategory]);
 
-  return (
-    <div className="min-h-screen bg-[#F4F3EF] text-[#0A0A0A] paper-grain">
-      <Navbar />
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedIndex(null);
+      if (e.key === "ArrowRight") {
+        setSelectedIndex((prev) =>
+          prev === null ? null : (prev + 1) % filtered.length
+        );
+      }
+      if (e.key === "ArrowLeft") {
+        setSelectedIndex((prev) =>
+          prev === null ? null : (prev - 1 + filtered.length) % filtered.length
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedIndex, filtered.length]);
 
-      <main className="pt-32 pb-24 max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="space-y-6 mb-12 border-b border-black/15 pb-10">
+  const activeFrame =
+    selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9]">
+      <HudNavbar />
+
+      <main className="pt-32 pb-28 max-w-[1440px] mx-auto px-4 sm:px-8">
+        <div className="space-y-6 mb-10 border-b border-[rgba(242,239,233,0.12)] pb-10">
           <Link
-            href="/"
-            className="inline-flex items-center gap-2 font-mono-tech text-xs uppercase tracking-widest text-[#0A0A0A]/70 hover:text-[#FF4D00] transition-colors"
+            href="/#archive"
+            onClick={() => playTick(660)}
+            className="inline-flex items-center gap-2 font-hud text-[11px] uppercase text-[#969C9E] hover:text-[#C8A15A] transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Exhibition
+            <ArrowLeft weight="light" className="h-3.5 w-3.5" />
+            <span>RETURN TO RIVER JOURNEY</span>
           </Link>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <span className="font-mono-tech text-xs uppercase tracking-[0.25em] text-[#FF4D00]">
-                Archive · COEP Boat Club
-              </span>
-              <h1 className="font-display text-5xl sm:text-7xl font-normal text-[#0A0A0A] mt-2">
-                Regatta <span className="italic text-[#B8863B]">Gallery</span>
+              <p className="font-hud type-hud uppercase text-[#C8A15A]">
+                OFFICIAL VISUAL ARCHIVE · COEP BOAT CLUB
+              </p>
+              <h1 className="font-clash type-h2 font-bold uppercase text-[#F2EFE9] mt-2">
+                Media{" "}
+                <span className="font-editorial italic font-normal text-[#C8A15A] lowercase">
+                  vault
+                </span>
               </h1>
             </div>
-            <p className="text-sm sm:text-base text-[#0A0A0A]/65 max-w-md leading-relaxed">
-              Curated frames from the Mula River—capturing daylight precision, twilight
-              formations, and the nocturnal Mashaal glow.
+            <p className="font-cabinet text-sm sm:text-base text-[#969C9E] max-w-md">
+              All {GALLERY_IMAGES.length} cataloged archival plates from the Mula River —
+              daylight racing shells, twilight punts, and the nocturnal Mashaal glow.
             </p>
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-2 pt-2">
+          {/* Hairline Filter Tabs */}
+          <div className="flex flex-wrap gap-x-6 gap-y-3 pt-4 border-t border-[rgba(242,239,233,0.12)]">
             {CATEGORIES.map((cat) => {
               const isActive = cat === activeCategory;
               return (
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`rounded-full px-4 py-2 text-xs font-mono-tech uppercase tracking-wider transition-all border cursor-pointer ${
+                  onClick={() => {
+                    playTick(700);
+                    setActiveCategory(cat);
+                    setSelectedIndex(null);
+                  }}
+                  className={`relative pb-1 font-hud text-[11px] uppercase transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#0A0A0A] text-[#F4F3EF] border-[#0A0A0A]"
-                      : "bg-white/70 text-[#0A0A0A]/75 border-black/12 hover:border-[#FF4D00]"
+                      ? "text-[#C8A15A] border-b border-[#C8A15A]"
+                      : "text-[#969C9E] hover:text-[#F2EFE9]"
                   }`}
                 >
                   {cat}
@@ -77,59 +112,127 @@ export default function GalleryPage() {
           </div>
         </div>
 
-        {/* Masonry Exhibition Grid */}
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
-          {filtered.map((img) => (
+        {/* Sharp Contact-Sheet Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((frame, idx) => (
             <button
-              key={img.src}
+              key={frame.id}
               type="button"
-              onClick={() => setSelectedSrc(img.src)}
-              className="group relative block w-full overflow-hidden rounded-2xl bg-white p-1.5 border border-black/12 break-inside-avoid text-left shadow-sm hover:shadow-xl transition-all cursor-pointer"
+              data-cursor="VIEW"
+              onClick={() => {
+                playTick(760);
+                setSelectedIndex(idx);
+              }}
+              className="group relative aspect-[4/3] w-full overflow-hidden border border-[rgba(242,239,233,0.14)] bg-[#131618] text-left cursor-pointer"
             >
-              <div className="relative overflow-hidden rounded-xl">
-                <img
-                  src={img.src}
-                  alt={img.alt}
-                  loading="lazy"
-                  className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#FF4D00]">
-                    {img.category}
-                  </span>
-                  <p className="text-xs font-medium text-white mt-0.5">{img.alt}</p>
-                </div>
+              <img
+                src={frame.src}
+                alt={frame.alt}
+                loading="lazy"
+                className="h-full w-full object-cover grayscale-[25%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent" />
+              <div className="absolute top-3 left-3 font-hud text-[10px] uppercase bg-[#0A0A0A]/85 border border-[rgba(242,239,233,0.16)] px-2.5 py-1 text-[#C8A15A]">
+                {frame.catalogId}
+              </div>
+              <div className="absolute bottom-4 left-4 right-4">
+                <span className="font-hud text-[10px] uppercase text-[#969C9E]">
+                  {frame.category}
+                </span>
+                <p className="font-cabinet text-sm text-[#F2EFE9] mt-0.5 line-clamp-1">
+                  {frame.alt}
+                </p>
               </div>
             </button>
           ))}
         </div>
       </main>
 
-      <Footer />
+      <CentenaryFooter />
 
-      {/* Lightbox */}
-      {selectedSrc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050505]/92 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedSrc(null)}
-        >
-          <button
-            type="button"
-            aria-label="Close preview"
-            onClick={() => setSelectedSrc(null)}
-            className="absolute top-6 right-6 rounded-full bg-white/15 p-2.5 text-white hover:bg-[#FF4D00] transition-colors"
+      {/* Obsidian Lightbox */}
+      <AnimatePresence>
+        {activeFrame && selectedIndex !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedIndex(null)}
+            className="fixed inset-0 z-[90] bg-[#0A0A0A]/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-8"
           >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={selectedSrc}
-            alt="Gallery preview"
-            className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+            <div
+              className="flex items-center justify-between border-b border-[rgba(242,239,233,0.14)] pb-4 font-hud text-[11px] uppercase"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="text-[#C8A15A]">
+                {activeFrame.catalogId} / {activeFrame.category}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIndex(null)}
+                aria-label="Close lightbox"
+                className="inline-flex items-center gap-2 border border-[rgba(242,239,233,0.28)] px-3 py-1.5 text-[#F2EFE9] hover:border-[#C8A15A] cursor-pointer"
+              >
+                <span>[ ESC ]</span>
+                <X weight="light" className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div
+              className="relative flex-1 flex items-center justify-center py-6 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <motion.img
+                key={activeFrame.id}
+                src={activeFrame.src}
+                alt={activeFrame.alt}
+                initial={{ opacity: 0.4, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="max-h-[74vh] max-w-full object-contain border border-[rgba(242,239,233,0.16)]"
+              />
+            </div>
+
+            <div
+              className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(242,239,233,0.14)] pt-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="font-cabinet text-sm sm:text-base text-[#F2EFE9]">
+                {activeFrame.alt}
+              </p>
+
+              <div className="flex items-center gap-3 font-hud text-xs uppercase">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedIndex(
+                      (selectedIndex - 1 + filtered.length) % filtered.length
+                    )
+                  }
+                  aria-label="Previous plate"
+                  className="border border-[rgba(242,239,233,0.28)] p-2.5 text-[#F2EFE9] hover:border-[#C8A15A] cursor-pointer"
+                >
+                  <ArrowLeft weight="light" className="h-4 w-4" />
+                </button>
+                <span className="text-[#969C9E]">
+                  {String(selectedIndex + 1).padStart(2, "0")} /{" "}
+                  {String(filtered.length).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedIndex((selectedIndex + 1) % filtered.length)
+                  }
+                  aria-label="Next plate"
+                  className="border border-[rgba(242,239,233,0.28)] p-2.5 text-[#F2EFE9] hover:border-[#C8A15A] cursor-pointer"
+                >
+                  <ArrowRight weight="light" className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

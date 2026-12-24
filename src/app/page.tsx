@@ -1,31 +1,37 @@
-import CurtainReveal from "@/components/CurtainReveal";
-import ScrollRuler from "@/components/ScrollRuler";
-import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
-import InaugurationSection from "@/components/InaugurationSection";
-import LegacySection from "@/components/LegacySection";
-import EventsShowcase from "@/components/EventsShowcase";
-import GalleryPreview from "@/components/GalleryPreview";
-import TeamSection from "@/components/TeamSection";
-import SponsorsSection from "@/components/SponsorsSection";
-import Footer from "@/components/Footer";
+import PreloaderCurtain from "@/components/PreloaderCurtain";
+import HudNavbar from "@/components/HudNavbar";
+import HeroSection from "@/components/HeroSection";
+import MarqueeRibbon from "@/components/MarqueeRibbon";
+import ManifestoSection from "@/components/ManifestoSection";
+import CenturyTimeline from "@/components/CenturyTimeline";
+import SplitWorldSection from "@/components/SplitWorldSection";
+import ShowsShowcase from "@/components/ShowsShowcase";
+import MediaVaultSection from "@/components/MediaVaultSection";
+import LegendsVellumSection from "@/components/LegendsVellumSection";
+import TeamArchiveSection from "@/components/TeamArchiveSection";
+import PartnersSection from "@/components/PartnersSection";
+import VenueGuideSection from "@/components/VenueGuideSection";
+import CentenaryFooter from "@/components/CentenaryFooter";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#F4F3EF] text-[#0A0A0A]">
-      <CurtainReveal />
-      <ScrollRuler />
-      <Navbar />
+    <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9]">
+      <PreloaderCurtain />
+      <HudNavbar />
       <main>
-        <Hero />
-        <InaugurationSection />
-        <LegacySection />
-        <EventsShowcase />
-        <GalleryPreview />
-        <TeamSection />
-        <SponsorsSection />
+        <HeroSection />
+        <MarqueeRibbon />
+        <ManifestoSection />
+        <CenturyTimeline />
+        <SplitWorldSection />
+        <ShowsShowcase />
+        <MediaVaultSection />
+        <LegendsVellumSection />
+        <TeamArchiveSection />
+        <PartnersSection />
+        <VenueGuideSection />
       </main>
-      <Footer />
+      <CentenaryFooter />
     </div>
   );
 }
