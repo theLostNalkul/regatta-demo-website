@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useRegattaMotion } from "@/components/MotionProvider";
 
-const WAKE_COUNT = 16;
+const SIM_RES = 128;
 
-const VERTEX_SHADER = `
+const QUAD_VERTEX = `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -14,102 +14,127 @@ const VERTEX_SHADER = `
   }
 `;
 
-const FRAGMENT_SHADER = `
-  precision mediump float;
-  #define WAKE_COUNT 16
-
-  uniform float uTime;
-  uniform vec2 uResolution;
-  uniform vec4 uWakePos[WAKE_COUNT]; // x, y (aspect-space), birthTime, strength
-  uniform vec4 uWakeVel[WAKE_COUNT]; // dirX, dirY, speed, unused
+// Exact jquery.ripples raised-cosine drop impulse (aspect-corrected for circular rings)
+const DROP_FRAGMENT = `
+  precision highp float;
+  const float PI = 3.141592653589793;
+  uniform sampler2D uTexture;
+  uniform vec2 uCenter;
+  uniform float uRadius;
+  uniform float uStrength;
+  uniform float uAspect;
   varying vec2 vUv;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  void main() {
+    vec4 info = texture2D(uTexture, vUv);
+    vec2 diff = uCenter - vUv;
+    diff.x *= uAspect;
+    float drop = max(0.0, 1.0 - length(diff) / max(uRadius, 0.0001));
+    drop = 0.5 - cos(drop * PI) * 0.5;
+    info.r += drop * uStrength;
+    gl_FragColor = info;
   }
+`;
 
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
+// Exact jquery.ripples 2D wave equation step
+const UPDATE_FRAGMENT = `
+  precision highp float;
+  uniform sampler2D uTexture;
+  uniform vec2 uDelta;
+  uniform float uDamping;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 info = texture2D(uTexture, vUv);
+    vec2 dx = vec2(uDelta.x, 0.0);
+    vec2 dy = vec2(0.0, uDelta.y);
+
+    float average = (
+      texture2D(uTexture, vUv - dx).r +
+      texture2D(uTexture, vUv - dy).r +
+      texture2D(uTexture, vUv + dx).r +
+      texture2D(uTexture, vUv + dy).r
+    ) * 0.25;
+
+    info.g += (average - info.r) * 2.0;
+    info.g *= uDamping;
+    info.r += info.g;
+
+    gl_FragColor = info;
+  }
+`;
+
+// Surface normal calculation stored in .ba channels
+const NORMAL_FRAGMENT = `
+  precision highp float;
+  uniform sampler2D uTexture;
+  uniform vec2 uDelta;
+  uniform float uAspect;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 info = texture2D(uTexture, vUv);
+    vec3 dx = vec3(uDelta.x * uAspect, texture2D(uTexture, vec2(vUv.x + uDelta.x, vUv.y)).r - info.r, 0.0);
+    vec3 dy = vec3(0.0, texture2D(uTexture, vec2(vUv.x, vUv.y + uDelta.y)).r - info.r, uDelta.y);
+    info.ba = normalize(cross(dy, dx)).xz;
+    gl_FragColor = info;
+  }
+`;
+
+// Refracted nocturnal river surface + specular brass highlights
+const RENDER_FRAGMENT = `
+  precision highp float;
+  uniform sampler2D uSim;
+  uniform sampler2D uBg;
+  uniform vec2 uResolution;
+  uniform vec2 uImageSize;
+  uniform float uPerturbance;
+  uniform float uHasImage;
+  varying vec2 vUv;
+
+  vec2 coverUv(vec2 uv, vec2 res, vec2 img) {
+    float screenAspect = res.x / max(res.y, 1.0);
+    float imgAspect = img.x / max(img.y, 1.0);
+    vec2 scale = vec2(1.0);
+    if (screenAspect > imgAspect) {
+      scale.y = imgAspect / screenAspect;
+    } else {
+      scale.x = screenAspect / imgAspect;
+    }
+    return (uv - 0.5) * scale + 0.5;
   }
 
   void main() {
-    vec2 uv = vUv;
-    float aspect = uResolution.x / max(uResolution.y, 1.0);
-    vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+    vec4 info = texture2D(uSim, vUv);
+    vec2 offset = info.ba * uPerturbance;
 
-    // Subtle calm Mula River surface drift
-    float n1 = noise(p * 4.2 + vec2(uTime * 0.055, -uTime * 0.035));
-    float n2 = noise(p * 8.5 - vec2(uTime * 0.04, uTime * 0.06));
-    float ambientWave =
-      sin(p.x * 6.5 + uTime * 0.42 + n1 * 2.0) * 0.5 +
-      cos(p.y * 9.5 - uTime * 0.32 + n2 * 1.6) * 0.5;
+    vec2 bgUv = clamp(coverUv(vUv, uResolution, uImageSize) + offset, 0.002, 0.998);
+    vec3 photo = uHasImage > 0.5
+      ? texture2D(uBg, bgUv).rgb * 0.36
+      : vec3(0.051, 0.106, 0.133);
 
-    // Velocity-skewed directional wakes (spawned only on pointer motion)
-    float wakeHeight = 0.0;
-    for (int i = 0; i < WAKE_COUNT; i++) {
-      float birth = uWakePos[i].z;
-      float strength = uWakePos[i].w;
-      if (strength <= 0.001 || birth < 0.0) continue;
-
-      float age = uTime - birth;
-      if (age < 0.0 || age > 2.8) continue;
-
-      vec2 origin = uWakePos[i].xy;
-      vec2 dir = uWakeVel[i].xy;
-      float speed = uWakeVel[i].z;
-
-      // Advect wake slightly downstream in movement direction while lagging behind cursor
-      vec2 d = p - (origin + dir * (age * 0.06 * min(speed, 2.5)));
-      vec2 ortho = vec2(-dir.y, dir.x);
-
-      float along = dot(d, dir);
-      float perp = dot(d, ortho);
-
-      // Speed-dependent skewness: faster movement elongates wake & narrows V-chevron
-      float skew = 1.0 + clamp(speed * 1.35, 0.0, 2.4);
-      float skewedAlong = (along - age * 0.05 * min(speed, 2.0)) / skew;
-
-      // Anisotropic wake distance + subtle Kelvin V-wake compression
-      float vAngle = mix(1.0, 0.62, clamp(speed * 0.45, 0.0, 0.85));
-      float r = length(vec2(skewedAlong, perp / vAngle));
-
-      float front = age * (0.26 + min(speed, 2.2) * 0.09);
-      float band = exp(-pow((r - front) * 9.5, 2.0)) + 0.55 * exp(-r * 6.5);
-      float phase = sin((r - front) * (24.0 - min(speed, 2.0) * 3.5));
-
-      // Asymmetric directional mask (stronger trailing wake behind motion vector)
-      float trailBias = smoothstep(0.28, -0.18, along / (0.18 + front));
-      float decay = exp(-age * 1.35) * strength;
-
-      wakeHeight += phase * band * mix(0.45, 1.15, trailBias) * decay;
-    }
-
-    wakeHeight = clamp(wakeHeight, -1.2, 1.2);
-    float height = ambientWave * 0.16 + n2 * 0.14 + wakeHeight * 0.65;
-
-    // Nocturnal obsidian & Mula midnight palette
+    // Nocturnal obsidian-to-Mula Midnight grading matching hero atmosphere
     vec3 obsidian = vec3(0.039, 0.039, 0.039);
     vec3 mula = vec3(0.051, 0.106, 0.133);
+    float yGrad = smoothstep(0.0, 0.55, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+    vec3 base = mix(obsidian, mix(mula, photo, 0.85), 0.72 + 0.28 * yGrad);
+
+    // Horizontal & vertical obsidian vignette
+    float edgeX = smoothstep(0.0, 0.35, vUv.x) * (1.0 - smoothstep(0.65, 1.0, vUv.x));
+    float edgeY = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));
+    base = mix(obsidian * 0.92, base, 0.42 + 0.58 * edgeX * edgeY);
+
+    // Directional brass & ember specular reflection on wave crests
+    vec3 normal = normalize(vec3(info.b, 0.45, info.a));
+    vec3 lightDir = normalize(vec3(0.35, 0.75, 0.55));
+    float spec = pow(max(0.0, dot(normal, lightDir)), 14.0);
     vec3 brass = vec3(0.784, 0.631, 0.353);
+    vec3 ember = vec3(0.851, 0.306, 0.157);
 
-    vec3 col = mix(obsidian, mula, smoothstep(-0.35, 0.55, uv.y + height * 0.18));
+    float waveSlope = length(info.ba);
+    vec3 col = base + brass * spec * (0.28 + waveSlope * 0.6) + ember * spec * 0.06;
 
-    // Specular oar-brass glint along wake crests & ambient swells
-    float crest = smoothstep(0.22, 0.72, height);
-    col += brass * crest * (0.10 + abs(wakeHeight) * 0.18);
-
-    // Soft radial vignette
-    float vig = smoothstep(1.1, 0.24, length(p));
-    col *= mix(0.48, 1.0, vig);
-
-    gl_FragColor = vec4(col, 0.86);
+    gl_FragColor = vec4(col, 0.92);
   }
 `;
 
@@ -139,6 +164,18 @@ export default function WaterSurfaceCanvas() {
       return;
     }
 
+    const gl = renderer.getContext();
+    const supportsFloat =
+      Boolean(gl.getExtension("EXT_color_buffer_float")) ||
+      Boolean(gl.getExtension("EXT_color_buffer_half_float")) ||
+      Boolean(gl.getExtension("OES_texture_half_float"));
+
+    if (!supportsFloat) {
+      renderer.dispose();
+      setFallback(true);
+      return;
+    }
+
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -147,46 +184,229 @@ export default function WaterSurfaceCanvas() {
     renderer.domElement.style.display = "block";
     container.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const rtOptions: THREE.RenderTargetOptions = {
+      type: THREE.HalfFloatType,
+      format: THREE.RGBAFormat,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
+    };
 
-    const wakePos = Array.from({ length: WAKE_COUNT }, () => new THREE.Vector4(0, 0, -10, 0));
-    const wakeVel = Array.from({ length: WAKE_COUNT }, () => new THREE.Vector4(1, 0, 0, 0));
+    const getSimDimensions = (w: number, h: number) => {
+      const aspect = Math.max(0.25, w / Math.max(h, 1));
+      if (aspect >= 1) {
+        return {
+          simW: Math.min(256, Math.max(SIM_RES, Math.round(SIM_RES * aspect))),
+          simH: SIM_RES,
+          aspect,
+        };
+      }
+      return {
+        simW: SIM_RES,
+        simH: Math.min(288, Math.max(SIM_RES, Math.round(SIM_RES / aspect))),
+        aspect,
+      };
+    };
 
-    const uniforms = {
-      uTime: { value: 0 },
+    let { simW, simH, aspect: currentAspect } = getSimDimensions(
+      container.clientWidth,
+      container.clientHeight
+    );
+
+    let rtA = new THREE.WebGLRenderTarget(simW, simH, rtOptions);
+    let rtB = new THREE.WebGLRenderTarget(simW, simH, rtOptions);
+
+    // Verify FBO completeness so unsupported drivers fall back cleanly
+    renderer.setRenderTarget(rtA);
+    renderer.clearColor();
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      rtA.dispose();
+      rtB.dispose();
+      renderer.setRenderTarget(null);
+      renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+      setFallback(true);
+      return;
+    }
+
+    const simScene = new THREE.Scene();
+    const simCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const quadGeo = new THREE.PlaneGeometry(2, 2);
+
+    const dropUniforms = {
+      uTexture: { value: rtA.texture },
+      uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+      uRadius: { value: 0.045 },
+      uStrength: { value: 0.05 },
+      uAspect: { value: currentAspect },
+    };
+    const dropMat = new THREE.ShaderMaterial({
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: DROP_FRAGMENT,
+      uniforms: dropUniforms,
+    });
+
+    const updateUniforms = {
+      uTexture: { value: rtA.texture },
+      uDelta: { value: new THREE.Vector2(1 / simW, 1 / simH) },
+      uDamping: { value: 0.985 },
+    };
+    const updateMat = new THREE.ShaderMaterial({
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: UPDATE_FRAGMENT,
+      uniforms: updateUniforms,
+    });
+
+    const normalUniforms = {
+      uTexture: { value: rtA.texture },
+      uDelta: { value: new THREE.Vector2(1 / simW, 1 / simH) },
+      uAspect: { value: currentAspect },
+    };
+    const normalMat = new THREE.ShaderMaterial({
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: NORMAL_FRAGMENT,
+      uniforms: normalUniforms,
+    });
+
+    const simMesh = new THREE.Mesh(quadGeo, updateMat);
+    simScene.add(simMesh);
+
+    // Clear initial ping-pong buffers to calm flat surface
+    renderer.setRenderTarget(rtA);
+    renderer.clearColor();
+    renderer.setRenderTarget(rtB);
+    renderer.clearColor();
+    renderer.setRenderTarget(null);
+
+    const renderUniforms = {
+      uSim: { value: rtA.texture },
+      uBg: { value: new THREE.Texture() },
       uResolution: {
         value: new THREE.Vector2(container.clientWidth, container.clientHeight),
       },
-      uWakePos: { value: wakePos },
-      uWakeVel: { value: wakeVel },
+      uImageSize: { value: new THREE.Vector2(1600, 1066) },
+      uPerturbance: { value: 0.032 },
+      uHasImage: { value: 0 },
     };
 
-    const material = new THREE.ShaderMaterial({
-      vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER,
-      uniforms,
+    const renderMat = new THREE.ShaderMaterial({
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: RENDER_FRAGMENT,
+      uniforms: renderUniforms,
       transparent: true,
     });
 
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-    scene.add(quad);
+    const renderScene = new THREE.Scene();
+    const renderMesh = new THREE.Mesh(quadGeo, renderMat);
+    renderScene.add(renderMesh);
 
-    const clock = new THREE.Clock();
-    let wakeCursor = 0;
+    // Load hero river texture for physical water refraction
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load("/events/mashaal.jpg", (tex) => {
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      renderUniforms.uBg.value = tex;
+      if (tex.image) {
+        renderUniforms.uImageSize.value.set(
+          tex.image.width || 1600,
+          tex.image.height || 1066
+        );
+      }
+      renderUniforms.uHasImage.value = 1;
+      if (renderer) {
+        renderer.setRenderTarget(null);
+        renderer.render(renderScene, simCam);
+      }
+    });
+
+    const swapTargets = () => {
+      const tmp = rtA;
+      rtA = rtB;
+      rtB = tmp;
+    };
+
+    const dropAt = (u: number, v: number, radius: number, strength: number) => {
+      if (!renderer) return;
+      simMesh.material = dropMat;
+      dropUniforms.uTexture.value = rtA.texture;
+      dropUniforms.uCenter.value.set(u, v);
+      dropUniforms.uRadius.value = radius;
+      dropUniforms.uStrength.value = strength;
+      renderer.setRenderTarget(rtB);
+      renderer.render(simScene, simCam);
+      swapTargets();
+    };
+
+    const stepSimulation = () => {
+      if (!renderer) return;
+      simMesh.material = updateMat;
+      updateUniforms.uTexture.value = rtA.texture;
+      renderer.setRenderTarget(rtB);
+      renderer.render(simScene, simCam);
+      swapTargets();
+
+      simMesh.material = normalMat;
+      normalUniforms.uTexture.value = rtA.texture;
+      renderer.setRenderTarget(rtB);
+      renderer.render(simScene, simCam);
+      swapTargets();
+    };
+
+    let isPlaying = false;
+    let rafId = 0;
+    let lastMoveTime = 0;
+    let lastMoveDropTime = 0;
     let hasPrev = false;
-    let prevX = 0;
-    let prevY = 0;
-    let prevTime = 0;
-    let lastEmitTime = -1;
-    let smoothVx = 1;
-    let smoothVy = 0;
+    let prevU = 0;
+    let prevV = 0;
+    let inView = true;
+
+    const renderFrame = () => {
+      if (!renderer) return;
+      renderUniforms.uSim.value = rtA.texture;
+      renderer.setRenderTarget(null);
+      renderer.render(renderScene, simCam);
+    };
+
+    // Initial calm frame (starts paused like the reference script)
+    renderFrame();
+
+    const loop = (now: number) => {
+      if (!isPlaying || !inView) {
+        rafId = 0;
+        return;
+      }
+
+      stepSimulation();
+      renderFrame();
+
+      // Auto-pause ~2.2s after pointer stops moving so settled water consumes 0 GPU
+      if (now - lastMoveTime > 2200) {
+        isPlaying = false;
+        rafId = 0;
+        return;
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const wakeSimulation = () => {
+      lastMoveTime = performance.now();
+      if (!isPlaying) {
+        isPlaying = true;
+        if (!rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      // Ignore pointer events outside hero bounds
       if (
         e.clientX < rect.left ||
         e.clientX > rect.right ||
@@ -197,81 +417,108 @@ export default function WaterSurfaceCanvas() {
         return;
       }
 
-      const aspect = rect.width / rect.height;
-      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * aspect;
-      const ny = 1.0 - (e.clientY - rect.top) / rect.height - 0.5;
-      const now = clock.getElapsedTime();
+      const u = (e.clientX - rect.left) / rect.width;
+      const v = 1.0 - (e.clientY - rect.top) / rect.height;
+      const nowMs = performance.now();
 
       if (!hasPrev) {
         hasPrev = true;
-        prevX = nx;
-        prevY = ny;
-        prevTime = now;
+        prevU = u;
+        prevV = v;
+        lastMoveDropTime = nowMs;
+        dropAt(u, v, 0.036, 0.03);
+        wakeSimulation();
         return;
       }
 
-      const dx = nx - prevX;
-      const dy = ny - prevY;
-      const dist = Math.hypot(dx, dy);
-      const dt = Math.max(now - prevTime, 0.008);
-      const speed = dist / dt;
+      const dist = Math.hypot(u - prevU, v - prevV);
+      if (dist < 0.034 || nowMs - lastMoveDropTime < 95) return;
 
-      prevX = nx;
-      prevY = ny;
-      prevTime = now;
+      prevU = u;
+      prevV = v;
+      lastMoveDropTime = nowMs;
 
-      // Only emit wakes when cursor actually moves (prevents static continuous ripples)
-      if (dist < 0.006 || speed < 0.04 || now - lastEmitTime < 0.045) return;
+      const strength = Math.min(0.048, 0.024 + dist * 0.14);
+      const radius = Math.min(0.046, 0.032 + dist * 0.06);
+      dropAt(u, v, radius, strength);
+      wakeSimulation();
+    };
 
-      const invLen = 1 / dist;
-      const dirX = dx * invLen;
-      const dirY = dy * invLen;
-      smoothVx = smoothVx * 0.45 + dirX * 0.55;
-      smoothVy = smoothVy * 0.45 + dirY * 0.55;
-      const sLen = Math.hypot(smoothVx, smoothVy) || 1;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 && e.button !== 2) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
 
-      const strength = Math.min(1.0, 0.25 + speed * 0.35);
-      wakePos[wakeCursor].set(nx, ny, now, strength);
-      wakeVel[wakeCursor].set(smoothVx / sLen, smoothVy / sLen, Math.min(speed, 3.0), 0);
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        return;
+      }
 
-      wakeCursor = (wakeCursor + 1) % WAKE_COUNT;
-      lastEmitTime = now;
+      const u = (e.clientX - rect.left) / rect.width;
+      const v = 1.0 - (e.clientY - rect.top) / rect.height;
+      dropAt(u, v, 0.058, 0.09);
+      wakeSimulation();
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
     const onResize = () => {
       if (!container || !renderer) return;
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      uniforms.uResolution.value.set(container.clientWidth, container.clientHeight);
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      renderer.setSize(w, h);
+      renderUniforms.uResolution.value.set(w, h);
+
+      const next = getSimDimensions(w, h);
+      if (next.simW !== simW || next.simH !== simH) {
+        simW = next.simW;
+        simH = next.simH;
+        rtA.setSize(simW, simH);
+        rtB.setSize(simW, simH);
+        renderer.setRenderTarget(rtA);
+        renderer.clearColor();
+        renderer.setRenderTarget(rtB);
+        renderer.clearColor();
+      }
+      currentAspect = next.aspect;
+      dropUniforms.uAspect.value = currentAspect;
+      normalUniforms.uAspect.value = currentAspect;
+      updateUniforms.uDelta.value.set(1 / simW, 1 / simH);
+      normalUniforms.uDelta.value.set(1 / simW, 1 / simH);
+      renderFrame();
     };
     window.addEventListener("resize", onResize);
 
-    let inView = true;
     const observer = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
+        if (inView && isPlaying && !rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
       },
       { threshold: 0.05 }
     );
     observer.observe(container);
 
-    let rafId = 0;
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      if (!inView || !renderer) return;
-      uniforms.uTime.value = clock.getElapsedTime();
-      renderer.render(scene, camera);
-    };
-    rafId = requestAnimationFrame(animate);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("resize", onResize);
-      quad.geometry.dispose();
-      material.dispose();
+      rtA.dispose();
+      rtB.dispose();
+      quadGeo.dispose();
+      dropMat.dispose();
+      updateMat.dispose();
+      normalMat.dispose();
+      renderMat.dispose();
+      renderUniforms.uBg.value.dispose();
       renderer?.dispose();
       if (renderer?.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
