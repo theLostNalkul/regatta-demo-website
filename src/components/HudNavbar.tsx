@@ -80,7 +80,7 @@ export default function HudNavbar() {
           >
             <img
               src="/logo_99.png"
-              alt="99TH REGATTA — LEGACY IN MOTION"
+              alt="99TH REGATTA — FORGED IN LEGACY"
               className="h-7 sm:h-8 w-auto object-contain brightness-0 invert opacity-95 group-hover:opacity-100 transition-opacity"
             />
             <span className="hidden xl:inline-block border-l border-[rgba(242,239,233,0.16)] pl-3 font-hud text-[10px] uppercase text-[#969C9E]">

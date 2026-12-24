@@ -84,7 +84,7 @@ export default function HeroSection() {
               99TH REGATTA
             </span>
             <span className="font-editorial italic text-[clamp(2.6rem,6.5vw,6.4rem)] leading-[0.92] text-[#C8A15A] block mt-2">
-              Legacy in Motion
+              Forged in Legacy
             </span>
           </h1>
 

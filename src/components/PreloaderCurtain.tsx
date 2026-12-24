@@ -132,7 +132,7 @@ export default function PreloaderCurtain() {
 
           {/* Bottom Telemetry */}
           <div className="flex items-center justify-between border-t border-[rgba(242,239,233,0.12)] pt-4 font-hud text-[10px] uppercase text-[#969C9E]">
-            <span>99TH REGATTA — LEGACY IN MOTION</span>
+            <span>99TH REGATTA — FORGED IN LEGACY</span>
             <span className="text-[#C8A15A]">CENTENARY THRESHOLD</span>
           </div>
         </motion.div>

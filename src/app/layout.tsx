@@ -49,7 +49,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "99th COEP Boat Club Regatta — Legacy in Motion | Est. 1928",
+  title: "99th COEP Boat Club Regatta — Forged in Legacy | Est. 1928",
   description:
     "99th edition of the COEP Boat Club Regatta on the Mula River, Shivajinagar, Pune. India's longest-running collegiate festival since 1928 — on the threshold of the Centenary.",
   icons: {
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     shortcut: "/icon.ico",
   },
   openGraph: {
-    title: "99th COEP Boat Club Regatta — Legacy in Motion",
+    title: "99th COEP Boat Club Regatta — Forged in Legacy",
     description:
       "Ninety-nine uninterrupted years of rowing and aquatic heritage on the Mula River, Pune. Established 1928.",
     type: "website",
