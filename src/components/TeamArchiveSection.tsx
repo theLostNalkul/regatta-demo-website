@@ -111,7 +111,7 @@ export default function TeamArchiveSection({
         <div
           role="tablist"
           aria-label="Committee portfolio filters"
-          className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-[rgba(242,239,233,0.12)] pb-4 mb-10"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-[rgba(242,239,233,0.12)] pb-4 mb-10"
         >
           {groups.map((grp) => {
             const isActive = grp === activeGroup;
@@ -125,7 +125,7 @@ export default function TeamArchiveSection({
                   playTick(700);
                   setActiveGroup(grp);
                 }}
-                className={`relative pb-1 font-hud text-[11px] uppercase transition-colors cursor-pointer ${
+                className={`relative py-1.5 font-hud text-[11px] uppercase transition-colors cursor-pointer ${
                   isActive
                     ? "text-[#F2EFE9]"
                     : "text-[#969C9E] hover:text-[#F2EFE9]"
@@ -135,7 +135,7 @@ export default function TeamArchiveSection({
                 {isActive && (
                   <motion.span
                     layoutId={standalone ? "team-tab-underline-page" : "team-tab-underline-home"}
-                    className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-[#C8A15A]"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C8A15A]"
                   />
                 )}
               </button>
@@ -158,7 +158,7 @@ export default function TeamArchiveSection({
                       src={member.image}
                       alt={`${member.name} — ${member.department}`}
                       loading="lazy"
-                      className="h-full w-full object-cover object-top grayscale group-hover:grayscale-0 group-hover:scale-[1.03] transition-all duration-700 ease-out"
+                      className="h-full w-full object-cover object-top md:grayscale md:group-hover:grayscale-0 md:group-hover:scale-[1.03] transition-all duration-700 ease-out"
                     />
                   ) : (
                     <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-[#131618]">

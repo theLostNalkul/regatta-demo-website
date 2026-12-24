@@ -161,9 +161,9 @@ export default function CentenaryFooter() {
       {/* Edge-to-Edge Cropped Architectural Wordmark Monolith */}
       <div
         aria-hidden="true"
-        className="w-full overflow-hidden select-none leading-none pt-2 -mb-[2.8vw]"
+        className="w-full overflow-hidden select-none leading-none pt-4 -mb-[1.2vw]"
       >
-        <div className="font-clash font-bold uppercase text-center text-[21.5vw] tracking-[-0.055em] text-[#F2EFE9]/[0.06] leading-[0.76]">
+        <div className="font-clash font-bold uppercase text-center text-[18.2vw] !tracking-[0.025em] text-[#F2EFE9]/[0.06] leading-[0.82]">
           REGATTA
         </div>
       </div>

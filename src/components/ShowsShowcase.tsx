@@ -1,15 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, X } from "@phosphor-icons/react";
 import { useRegattaMotion } from "@/components/MotionProvider";
 import { REGATTA_SHOWS, RegattaShow } from "@/data/regatta";
 
 export default function ShowsShowcase() {
-  const { playTick } = useRegattaMotion();
+  const { playTick, setScrollLocked } = useRegattaMotion();
   const [activeIdx, setActiveIdx] = useState(0);
   const [inspected, setInspected] = useState<RegattaShow | null>(null);
+
+  useEffect(() => {
+    setScrollLocked(Boolean(inspected));
+    return () => setScrollLocked(false);
+  }, [inspected, setScrollLocked]);
+
+  useEffect(() => {
+    if (!inspected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInspected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inspected]);
 
   const active = REGATTA_SHOWS[activeIdx];
   const isMashaal = active.id === "mashaal-dance";
@@ -235,8 +249,9 @@ export default function ShowsShowcase() {
               exit={{ x: "100%" }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
+              data-lenis-prevent
               aria-label={`${inspected.title} technical dossier`}
-              className="w-full max-w-2xl h-full bg-[#131618] border-l border-[rgba(242,239,233,0.18)] text-[#F2EFE9] overflow-y-auto p-6 sm:p-10 flex flex-col justify-between"
+              className="w-full max-w-2xl h-full bg-[#131618] border-l border-[rgba(242,239,233,0.18)] text-[#F2EFE9] overflow-y-auto overscroll-contain p-6 sm:p-10 flex flex-col justify-between"
             >
               <div className="space-y-8">
                 <div className="flex items-center justify-between border-b border-[rgba(242,239,233,0.14)] pb-4">

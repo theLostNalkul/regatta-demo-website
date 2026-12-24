@@ -23,6 +23,7 @@ interface MotionContextValue {
   toggleAudio: () => Promise<void>;
   playTick: (pitch?: number) => void;
   scrollTo: (target: string | number) => void;
+  setScrollLocked: (locked: boolean) => void;
 }
 
 const MotionContext = createContext<MotionContextValue>({
@@ -32,6 +33,7 @@ const MotionContext = createContext<MotionContextValue>({
   toggleAudio: async () => {},
   playTick: () => {},
   scrollTo: () => {},
+  setScrollLocked: () => {},
 });
 
 export function useRegattaMotion() {
@@ -113,6 +115,20 @@ export default function MotionProvider({ children }: { children: React.ReactNode
     }
   }, []);
 
+  const setScrollLocked = useCallback((locked: boolean) => {
+    if (typeof document !== "undefined") {
+      document.documentElement.style.overflow = locked ? "hidden" : "";
+      document.body.style.overflow = locked ? "hidden" : "";
+    }
+    if (lenisRef.current) {
+      if (locked) {
+        lenisRef.current.stop();
+      } else {
+        lenisRef.current.start();
+      }
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       velocity,
@@ -121,8 +137,9 @@ export default function MotionProvider({ children }: { children: React.ReactNode
       toggleAudio,
       playTick,
       scrollTo,
+      setScrollLocked,
     }),
-    [velocity, reducedMotion, audioEnabled, toggleAudio, playTick, scrollTo]
+    [velocity, reducedMotion, audioEnabled, toggleAudio, playTick, scrollTo, setScrollLocked]
   );
 
   return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;

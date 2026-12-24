@@ -155,7 +155,7 @@ export default function CenturyTimeline() {
                         src={era.image}
                         alt={`${era.year} — ${era.title}`}
                         loading="lazy"
-                        className="h-full w-full object-cover grayscale sepia-[.18] contrast-110 group-hover:grayscale-0 group-hover:sepia-0 group-hover:scale-105 transition-all duration-700 ease-out"
+                        className="h-full w-full object-cover md:grayscale md:sepia-[.18] md:contrast-110 md:group-hover:grayscale-0 md:group-hover:sepia-0 md:group-hover:scale-105 transition-all duration-700 ease-out"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/80 via-transparent to-transparent" />
                     </>

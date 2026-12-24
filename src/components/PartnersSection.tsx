@@ -53,7 +53,7 @@ export default function PartnersSection() {
                       src={logo.src}
                       alt={logo.alt}
                       loading="lazy"
-                      className="max-h-full max-w-full object-contain grayscale contrast-125 opacity-75 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
+                      className="max-h-full max-w-full object-contain md:grayscale md:contrast-125 md:opacity-75 md:group-hover:grayscale-0 md:group-hover:opacity-100 transition-all duration-300"
                     />
                   </div>
                 ))}

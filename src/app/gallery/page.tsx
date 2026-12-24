@@ -129,7 +129,7 @@ export default function GalleryPage() {
                 src={frame.src}
                 alt={frame.alt}
                 loading="lazy"
-                className="h-full w-full object-cover grayscale-[25%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                className="h-full w-full object-cover md:grayscale-[25%] md:group-hover:grayscale-0 md:group-hover:scale-105 transition-all duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent" />
               <div className="absolute top-3 left-3 font-hud text-[10px] uppercase bg-[#0A0A0A]/85 border border-[rgba(242,239,233,0.16)] px-2.5 py-1 text-[#C8A15A]">
